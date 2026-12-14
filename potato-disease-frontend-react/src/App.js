@@ -10,7 +10,7 @@ function App() {
     formData.append('file', event.target.files[0]);
 
     try {
-      const response = await fetch("http://localhost:8000/predict/", {
+      const response = await fetch("http://localhost:8000/predict", {
         method: 'POST',
         body: formData,
       });

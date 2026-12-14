@@ -1,38 +1,43 @@
+# Potato Leaf Disease Classification
 
-# Potato Plant Disease Detection
+Classifies potato leaf images as **early blight**, **late blight** or **healthy**. The repository compares a compact CNN trained from scratch with MobileNetV2 transfer learning, and serves the model through a FastAPI back end and a React front end.
 
-Potato Plant Disease Detection is a project aimed at detecting two major diseases in potato plants, namely Early Blight, Late Blight, and Healthy plants. The project involves training a deep learning model using TensorFlow and Keras, achieving an impressive accuracy of 97%. Additionally, the model is connected to a web application using FastAPI, which allows users to interact with the model through a user-friendly interface built using React and basic HTML, CSS, and JS.
+Paper: *Potato Leaf Disease Classification with a Compact CNN and MobileNetV2 Transfer Learning: A Repeated Hold-Out Evaluation and a Web-Based Diagnosis Tool* ([PDF](paper/potato_leaf_disease.pdf)).
 
-# Dataset
-The dataset used for training the model was obtained from Kaggle and can be found at the following link: [Potato Plant Disease Dataset](https://www.kaggle.com/datasets/arjuntejaswi/plant-village)
-. It contains images of potato plants affected by Early Blight, Late Blight, and Healthy plants.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Akib-Raihan-4/Potato_disease_prediction/blob/main/Potato_Disease_Classification.ipynb)
 
+## Results
 
-# Data Preprocessing
-Before feeding the images into the model, the data is preprocessed using two preprocessing pipelines. First, the images are resized to 256x256 pixels to maintain a consistent input size. Then, pixel values are rescaled to a range of [0, 1] to normalize the data.
+Five stratified 70/15/15 train/validation/test splits of the 2,152 PlantVillage potato images (1,000 early blight, 1,000 late blight, 152 healthy). Every figure is measured on test images the model never saw. Trained on a Tesla T4 GPU.
 
-Data augmentation is applied during training to improve the model's ability to generalize. Random horizontal and vertical flips and random rotations are performed on the training data to create additional variations of the images.
+| Model | Parameters | Test accuracy | Macro-F1 | Inference / image |
+|---|---|---|---|---|
+| Compact CNN (from scratch) | 184k | 96.72 ± 2.89 % | 94.46 ± 3.93 % | 1.8 ms |
+| MobileNetV2 (frozen, ImageNet) | 2.26M (3.8k trainable) | 98.39 ± 0.96 % | 97.18 ± 1.78 % | 9.9 ms |
 
-# Model Training
-The model is trained using the "Adam" optimizer and sparse categorical cross-entropy loss function. The training process is run for 50 epochs with a batch size of 32. During training, the model's accuracy and loss on both the training and validation datasets are recorded.
+MobileNetV2 is at least as accurate on every split and three times more stable; the compact CNN is twelve times smaller and five times faster. With five splits the difference in means is not statistically significant (paired t-test, p = 0.17). Most errors involve late blight. Full per-run numbers are in [`results/results.json`](results/results.json).
 
-# Visualizing Model Accuracy
-To visualize the accuracy of the trained model, Matplotlib was used. The accuracy metrics of the model are displayed graphically, providing insights into the model's performance during the training process.
+## Run
 
-## Visualization 
-![Web App without uploading](https://github.com/Akib-Raihan-4/Potato_disease_prediction/blob/main/Visualizing%20the%20training%20and%20validation%20accuracy%20and%20their%20loss.png)
+```bash
+pip install -r requirements.txt
+python train.py --data PlantVillage --runs 5 --out results          # the experiment (GPU recommended)
+python train.py --runs 1 --models compact_cnn --save potato_cnn.keras   # model for the web app
+```
 
-# Web Application
-The web application is built using FastAPI, a modern, fast, web framework for building APIs with Python. The trained model is integrated with the web application, enabling users to upload images of potato plants and get predictions for their health status (Early Blight, Late Blight, or Healthy). The frontend of the web app is developed with React and also with HTML, CSS, and JavaScript to create an interactive and user-friendly experience.
+Or open the Colab notebook, which runs both steps.
 
-## Web App User Interface-1 
+## Web app
 
-![Web App without uploading](https://github.com/Akib-Raihan-4/Potato_disease_prediction/blob/main/SS_Frontend-without-prediction.png)
+```bash
+python main.py                       # FastAPI on http://127.0.0.1:8000, needs potato_cnn.keras
+cd potato-disease-frontend-react && npm install && npm start
+```
 
+`POST /predict` with an image returns the predicted class, its confidence and the probability of each class. `webcam.py` runs the model on a live webcam feed.
 
-## Web App User Interface-2
+![Web app](SS_Frontend-with-prediction.png)
 
-![Web App with uploading](https://github.com/Akib-Raihan-4/Potato_disease_prediction/blob/main/SS_Frontend-with-prediction.png)
+## Data
 
-# Conclusion
-Potato Plant Disease Detection is a comprehensive project that combines deep learning, web development, and data visualization to detect diseases in potato plants accurately. The trained model achieves a high accuracy of 97%, making it a valuable tool for farmers and researchers in identifying plant diseases early on and taking appropriate actions to protect their crops.
+The `PlantVillage/` folder holds the potato images from the [PlantVillage dataset](https://www.kaggle.com/datasets/arjuntejaswi/plant-village) (Hughes & Salathé, 2015).
