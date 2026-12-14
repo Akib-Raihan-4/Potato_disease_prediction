@@ -1,0 +1,36 @@
+import json
+T = {}
+T["ABSTRACT"] = r"""Early and late blight are the most damaging foliar diseases of potato, and deep networks trained on PlantVillage images routinely report near-perfect accuracy in recognising them. We ask what such numbers mean for a deployable tool. Five models, from a 0.18M-parameter CNN trained from scratch to a fine-tuned ResNet-50, are compared on the 2,152 PlantVillage potato images with stratified five-fold cross-validation, so that every image is tested exactly once. Fine-tuned ResNet-50 is the most accurate (99.63\% $\pm$ 0.21, 8 errors in 2,152 images), significantly better than every other model (McNemar tests with Holm correction). A frozen MobileNetV2 reaches 98.47\% and the compact CNN 96.89\%, while fine-tuning MobileNetV2 did not help. Clean accuracy, however, does not predict robustness: under six synthetic corruptions that mimic phone photographs, the frozen MobileNetV2 keeps 91.3\% mean accuracy, whereas ResNet-50, EfficientNet-B0 and the compact CNN fall to about 80\%, with ResNet-50 near chance on dark or low-contrast images. Transfer learning also matters most when data are scarce: with 10\% of the training data it is 6.7 points more accurate than the compact CNN. We release the code and a FastAPI/React application."""
+
+T["RESULTS"] = r"""\subsection{Accuracy and statistical comparison (RQ1)}
+Table~\ref{tab:main} reports the cross-validated results. Fine-tuned ResNet-50 is the most accurate model (99.63\% $\pm$ 0.21) and the most stable across folds; it misclassifies 8 of the 2,152 images. EfficientNet-B0-FT (98.74\%) and the frozen MobileNetV2 (98.47\%) follow, and the compact CNN reaches 96.89\%. Fine-tuning MobileNetV2 did not help: its accuracy (96.98\%) is lower than that of the frozen network. In every fold the validation loss rose as soon as all layers were unfrozen, so early stopping ended the second stage after six epochs and restored the weights of its first epoch; that model over-predicts the healthy class (healthy precision 78.6\%).
+
+__TAB_MAIN__
+
+The Friedman test on fold accuracies rejects equal performance ($p=0.0025$), and Table~\ref{tab:mcnemar} gives the pairwise McNemar tests on the paired out-of-fold predictions. ResNet-50 is significantly better than every other model after Holm correction (e.g.\ 61 images that only ResNet-50 classifies correctly against 2 for the compact CNN). The frozen MobileNetV2 is significantly better than the compact CNN (56 vs.\ 22 discordant images) but not distinguishable from EfficientNet-B0-FT, and the compact CNN and MobileNetV2-FT are statistically tied.
+
+__TAB_MC__
+
+\subsection{Errors by class}
+Table~\ref{tab:cm} shows where the errors occur. Early blight is almost never predicted as healthy, or healthy as early blight. Most errors of the compact CNN are late blight predicted as early blight (30) or healthy (10), and healthy predicted as late blight (13). Early late-blight lesions are pale, water-soaked areas that can resemble healthy tissue, while advanced lesions of both blights are dark and necrotic. Seven of ResNet-50's eight errors are confusions between late blight and healthy leaves. The healthy class, with 152 images, has the lowest F1 for every model.
+
+__TAB_CM__
+
+\subsection{Robustness to image corruptions (RQ2)}
+Table~\ref{tab:robust} shows that the ranking on clean images does not carry over to degraded ones. The frozen MobileNetV2 is the most robust model, with 91.3\% mean accuracy over the six corruptions and no corruption below 83.8\%. ResNet-50, the best model on clean images, keeps above 96\% under noise, JPEG compression and occlusion but drops to 52.2\% on darkened and 49.1\% on low-contrast images, close to the 46.5\% obtained by always predicting one blight. EfficientNet-B0-FT is the least stable under blur (43.7\% $\pm$ 44.3 across folds), and the compact CNN loses most accuracy on dark and low-contrast images (61.8\% and 63.8\%). Fine-tuned MobileNetV2 is the second most robust model (88.4\%). Freezing the ImageNet features therefore appears to preserve invariances that full fine-tuning on clean laboratory images partly removes.
+
+__TAB_ROB__
+
+\subsection{Data efficiency and cost}
+Fig.~\ref{fig:lc} shows that pre-training matters most when data are scarce. With 10\% of each training fold (172 images), MobileNetV2-FT reaches 93.4\% and the compact CNN 86.7\%; with 50\% the gap shrinks to 1.5 points, and with the full fold the two are tied. Table~\ref{tab:models} gives the deployment cost: the compact CNN is 0.8~MB and needs 43~ms per image on a CPU, MobileNetV2 is 9.2~MB and 218~ms, and ResNet-50 is 90.7~MB and 442~ms. Training ResNet-50 took on average 922~s per fold on the T4, against 164~s for the compact CNN.
+
+__FIG_LC__"""
+
+T["DISCUSSION"] = r"""\subsection{Choosing a model}
+If the images resemble PlantVillage, fine-tuned ResNet-50 is the clear choice: it makes less than a third of the errors of any other model. For a tool used by farmers with phone cameras, the robustness results point the other way. The frozen MobileNetV2 is only 1.2 points less accurate on clean images, ten times smaller than ResNet-50 and twice as fast on a CPU, and it degrades least under poor lighting and blur, the conditions most likely in the field. The compact CNN remains attractive for offline use on very small devices (0.8~MB), but it needs more training data and is the most sensitive to lighting. Our results also show that full fine-tuning is not automatically better than a frozen backbone on a small dataset: for MobileNetV2 it reduced both accuracy and robustness, while the fine-tuned ResNet-50 and EfficientNet-B0 were more accurate on clean images but less robust than the frozen MobileNetV2.
+
+\subsection{Limitations}
+All images come from PlantVillage, which photographs single leaves on a uniform background, and models trained on such data are known to lose much of their accuracy on field images~\cite{mohanty2016,barbedo2018,singh2020}. Synthetic corruptions are only a proxy for real field conditions: they do not include cluttered backgrounds, several leaves, or other diseases and nutrient deficiencies, and the dataset has no ``unknown'' class. We used one training recipe per model, and a lower learning rate or gradual unfreezing might make fine-tuning more robust. Future work will test the models on photographs collected from potato fields in Bangladesh and train with corruption-based augmentation."""
+
+T["CONCLUSION"] = r"""We benchmarked five CNNs for potato leaf disease classification with stratified five-fold cross-validation, paired statistical tests, a corruption-robustness test and a learning-curve study. Fine-tuned ResNet-50 was the most accurate model (99.63\%) and significantly better than all others, but it was among the least robust to dark and low-contrast images. A frozen MobileNetV2 offered the best balance of accuracy (98.47\%), robustness (91.3\% under corruption), size and speed, and pre-trained features were most valuable when training data were scarce. Near-perfect accuracy on PlantVillage should therefore not be taken as evidence of field readiness. The code, results and a web application are publicly available."""
+json.dump(T, open("text.json", "w"))
